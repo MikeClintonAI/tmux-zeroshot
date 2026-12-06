@@ -14,13 +14,14 @@ LOCAL_OPT="$(get_tmux_opt "@zeroshot-local" "off")"
 MODEL_OPT="$(get_tmux_opt "@zeroshot-model" "")"
 AUTO_PASTE="$(get_tmux_opt "@zeroshot-auto-paste" "off")"
 
-# 1. Read input from tmux paste buffer first when inside tmux (`run-shell` attaches non-TTY stdin),
-# falling back to piped stdin when invoked standalone outside tmux.
+# 1. Read piped stdin first when non-empty; if empty (e.g. `tmux run-shell` attaches /dev/null),
+# fall back to `tmux show-buffer` when inside tmux.
 INPUT=""
-if command -v tmux >/dev/null 2>&1 && [ -n "${TMUX:-}" ]; then
-  INPUT="$(tmux show-buffer 2>/dev/null || true)"
-elif [ ! -t 0 ]; then
+if [ ! -t 0 ]; then
   INPUT="$(cat)"
+fi
+if [ -z "$INPUT" ] && command -v tmux >/dev/null 2>&1 && [ -n "${TMUX:-}" ]; then
+  INPUT="$(tmux show-buffer 2>/dev/null || true)"
 fi
 
 if [ -z "$INPUT" ] && command -v pbpaste >/dev/null 2>&1; then
